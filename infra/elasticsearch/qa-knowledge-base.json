@@ -1,0 +1,27 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 0
+  },
+  "mappings": {
+    "_meta": {
+      "description": "TaxiAgent 知识库索引，与 QaDocument 的字段、IK 分词器和 1024 维向量保持一致。"
+    },
+    "properties": {
+      "id": { "type": "keyword" },
+      "groupId": { "type": "keyword" },
+      "question": {
+        "type": "text",
+        "analyzer": "ik_smart",
+        "search_analyzer": "ik_smart"
+      },
+      "questionVector": {
+        "type": "dense_vector",
+        "dims": 1024,
+        "index": true,
+        "similarity": "cosine"
+      },
+      "answer": { "type": "text", "index": false }
+    }
+  }
+}

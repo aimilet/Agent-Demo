@@ -1,0 +1,20 @@
+<!-- 出行工作台入口：由 Spring Boot 发布，Python 本地服务复用同一资源；业务界面由 assets/app.js 构建。 -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="theme-color" content="#14253b">
+  <title>TaxiAgent · 出行工作台</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/app.js"></script>
+</head>
+<body>
+  <div id="app"><div class="boot-screen"><span class="brand-mark">T</span><p>正在打开出行工作台…</p></div></div>
+  <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+  <noscript>此界面需要启用浏览器 JavaScript。</noscript>
+</body>
+</html>

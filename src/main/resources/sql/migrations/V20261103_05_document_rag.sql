@@ -1,0 +1,25 @@
+-- 原文 RAG：原文件与可靠构建任务共用 MySQL，READY 代次控制 ES 片段可见性。
+CREATE TABLE sys_rag_document (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    document_id CHAR(36) COLLATE utf8mb4_bin NOT NULL,
+    upload_key CHAR(64) COLLATE utf8mb4_bin NOT NULL,
+    file_name VARCHAR(128) NOT NULL,
+    title VARCHAR(128) NOT NULL,
+    source_data MEDIUMBLOB NOT NULL,
+    content_hash CHAR(64) COLLATE utf8mb4_bin NOT NULL,
+    size_bytes BIGINT NOT NULL,
+    text_chars INT NOT NULL,
+    line_count INT NOT NULL,
+    uploader_id BIGINT NOT NULL,
+    status VARCHAR(16) NOT NULL,
+    generation BIGINT NOT NULL DEFAULT 0,
+    chunk_count INT NOT NULL DEFAULT 0,
+    owner_key CHAR(36) COLLATE utf8mb4_bin NULL,
+    lease_until DATETIME(6) NULL,
+    failure VARCHAR(256) NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+    updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+    UNIQUE KEY uk_rag_document (document_id),
+    UNIQUE KEY uk_rag_upload (upload_key),
+    KEY idx_rag_work (status,lease_until,id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='知识库原文和构建发布代次';

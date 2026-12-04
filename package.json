@@ -1,0 +1,10 @@
+{
+  "name": "taxiagent-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "python3 frontend/server.py",
+    "test:js": "node --test frontend/tests/*.test.mjs",
+    "test:python": "python3 -B -m unittest discover -s frontend/tests -p 'test_*.py' -v"
+  }
+}

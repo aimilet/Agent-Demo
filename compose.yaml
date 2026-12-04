@@ -1,0 +1,101 @@
+# TaxiAgent 本地基础设施：与 application-local.yaml 使用同一份 .env.local 凭据。
+# 数据仅保存在本项目的数据卷中，宿主机端口仅绑定回环地址。
+name: taxiagent-local
+
+services:
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      MYSQL_DATABASE: taxi_agent
+      MYSQL_USER: taxi_agent
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请先运行 scripts/prepare-local.py}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请先运行 scripts/prepare-local.py}
+      TZ: Asia/Shanghai
+    ports:
+      - "127.0.0.1:13306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./src/main/resources/sql/init.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./src/main/resources/sql/bus_citycode.sql:/docker-entrypoint-initdb.d/02-city-codes.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_PASSWORD}\" mysql --protocol=TCP -h127.0.0.1 -utaxi_agent taxi_agent --batch --skip-column-names -e 'SELECT COUNT(*) FROM bus_citycode' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      # Docker Desktop 首次生成 InnoDB 文件可能耗时数分钟，期间暂不累计失败次数。
+      start_period: 5m
+      retries: 60
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?请先运行 scripts/prepare-local.py}
+    command: ["sh", "-ec", "exec redis-server --appendonly yes --requirepass \"$${REDIS_PASSWORD}\" --maxmemory 256mb --maxmemory-policy noeviction"]
+    ports:
+      - "127.0.0.1:16379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=\"$${REDIS_PASSWORD}\" redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      MONGO_INITDB_DATABASE: taxi_agent
+      MONGO_INITDB_ROOT_USERNAME: taxi_admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?请先运行 scripts/prepare-local.py}
+      TAXI_MONGO_PASSWORD: ${TAXI_MONGO_PASSWORD:?请先运行 scripts/prepare-local.py}
+    command: ["mongod", "--wiredTigerCacheSizeGB", "0.25"]
+    ports:
+      - "127.0.0.1:17017:27017"
+    volumes:
+      - mongo-data:/data/db
+      - ./infra/mongodb/init.js:/docker-entrypoint-initdb.d/01-taxi-agent.js:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'const admin = db.getSiblingDB(\"admin\"); admin.auth(process.env.MONGO_INITDB_ROOT_USERNAME, process.env.MONGO_INITDB_ROOT_PASSWORD); quit(admin.runCommand({ping: 1}).ok === 1 ? 0 : 1);'"]
+      interval: 10s
+      timeout: 10s
+      start_period: 30s
+      retries: 15
+
+  elasticsearch:
+    image: taxiagent-elasticsearch:8.18.8-ik
+    build:
+      context: ./infra/elasticsearch
+    restart: unless-stopped
+    mem_limit: 2g
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "true"
+      xpack.security.http.ssl.enabled: "false"
+      xpack.security.transport.ssl.enabled: "false"
+      # 本地环境关闭 mmap，避免为启动项目修改宿主机 vm.max_map_count。
+      node.store.allow_mmap: "false"
+      ES_JAVA_OPTS: -Xms1g -Xmx1g
+      ELASTIC_PASSWORD: ${ELASTIC_PASSWORD:?请先运行 scripts/prepare-local.py}
+    ports:
+      - "127.0.0.1:19200:9200"
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+      - ./infra/elasticsearch/init.sh:/opt/taxiagent/init.sh:ro
+      - ./infra/elasticsearch/qa-knowledge-base.json:/opt/taxiagent/qa-knowledge-base.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl --silent --fail --max-time 10 --user \"elastic:$${ELASTIC_PASSWORD}\" 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null"]
+      interval: 10s
+      timeout: 15s
+      start_period: 60s
+      retries: 20
+
+volumes:
+  mysql-data:
+  redis-data:
+  mongo-data:
+  elasticsearch-data:

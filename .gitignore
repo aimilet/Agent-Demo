@@ -1,0 +1,67 @@
+HELP.md
+target/
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### STS ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### IntelliJ IDEA ###
+.idea
+*.iws
+*.iml
+*.ipr
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+/src/main/resources/application-local.yaml
+
+# 本地基础设施凭据、运行日志和下载的插件包
+.env
+.env.*
+!.env.example
+/.local/
+/infra/elasticsearch/*.zip
+application-runtime.yaml
+application-secret*.yaml
+application-prod*.yaml
+*.pem
+*.key
+*.p12
+*.jks
+*.sql.gz
+*.pid
+*.log
+*.bak
+
+# 个人/过程文档与 AI 协作配置（仅本地保留，不纳入提交）
+/docs/interview/
+/docs/api-validation-2026-10-08.md
+/docs/frontend-live-validation-2026-11-04.md
+/AGENTS.md
+/CLAUDE.md
+
+# Python 协议回归产生的本地字节码缓存
+/src/test/__pycache__/
+
+# 前端本地验证的浏览器资料与 Python 缓存
+/.frontend-preview/
+/frontend/__pycache__/
+/frontend/tests/__pycache__/
